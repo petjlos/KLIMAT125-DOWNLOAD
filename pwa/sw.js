@@ -1,0 +1,6 @@
+const CACHE='klimat-github-pwa-v1-'+self.registration.scope;
+const base=new URL(self.registration.scope);
+const ASSETS=['./','./sim.js','./ui.js','./install.js','./manifest.webmanifest','./icon.svg','../icon.png'].map(p=>new URL(p,base).href);
+self.addEventListener('install',e=>e.waitUntil((async()=>{const c=await caches.open(CACHE);for(const url of ASSETS){const r=await fetch(url,{cache:'reload'});if(!r.ok||r.redirected)throw Error('Asset unavailable: '+url);if(url===base.href&&!(await r.clone().text()).includes('id="installHelp"'))throw Error('Not the app page');await c.put(url,r);}await self.skipWaiting();})()));
+self.addEventListener('activate',e=>e.waitUntil((async()=>{for(const k of await caches.keys()){if(k.startsWith('klimat-github-pwa-')&&k.endsWith(self.registration.scope)&&k!==CACHE)await caches.delete(k);}await self.clients.claim();})()));
+self.addEventListener('fetch',e=>{const u=new URL(e.request.url);if(e.request.method!=='GET'||u.origin!==base.origin)return;u.search='';u.hash='';if(e.request.mode==='navigate'&&(u.href===base.href||u.href===new URL('./index.html',base).href)){e.respondWith((async()=>{const c=await caches.open(CACHE);return (await c.match(base.href))||fetch(e.request);})());return;}if(ASSETS.includes(u.href))e.respondWith((async()=>{const c=await caches.open(CACHE);return (await c.match(u.href))||fetch(e.request);})());});
